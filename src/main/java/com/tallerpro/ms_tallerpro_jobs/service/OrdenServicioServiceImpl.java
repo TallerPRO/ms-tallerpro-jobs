@@ -101,7 +101,7 @@ public class OrdenServicioServiceImpl implements OrdenServicioService {
         registrarComandoRabbit(orden, properties.rabbitmq().queueEmail(),
                 conContacto(orden, Map.of("tipo", "ORDEN_RECEPCIONADA", "ordenId", orden.getId(), "cliente", orden.getClienteNombre())));
         registrarComandoRabbit(orden, properties.rabbitmq().queueQuote(),
-                conContacto(orden, Map.of("tipo", "PRESUPUESTO_INICIAL", "ordenId", orden.getId(), "patente", orden.getVehiculoPatente())));
+                conDocumento(orden, Map.of("tipo", "PRESUPUESTO_INICIAL", "ordenId", orden.getId())));
 
         log.info("Orden {} creada para taller {}", orden.getId(), orden.getTallerId());
         return OrdenServicioResponse.from(orden);
@@ -206,7 +206,7 @@ public class OrdenServicioServiceImpl implements OrdenServicioService {
         registrarComandoRabbit(orden, properties.rabbitmq().queueEmail(),
                 conContacto(orden, Map.of("tipo", "ORDEN_DIAGNOSTICADA", "ordenId", orden.getId(), "diagnostico", orden.getDiagnostico())));
         registrarComandoRabbit(orden, properties.rabbitmq().queueQuote(),
-                conContacto(orden, Map.of("tipo", "PRESUPUESTO_ACTUALIZADO", "ordenId", orden.getId(), "repuestos", orden.getRepuestosUtilizados().size())));
+                conDocumento(orden, Map.of("tipo", "PRESUPUESTO_ACTUALIZADO", "ordenId", orden.getId(), "repuestos", orden.getRepuestosUtilizados().size())));
 
         return OrdenServicioResponse.from(orden);
     }
@@ -268,7 +268,7 @@ public class OrdenServicioServiceImpl implements OrdenServicioService {
         registrarComandoRabbit(orden, properties.rabbitmq().queueEmail(),
                 conContacto(orden, Map.of("tipo", "VEHICULO_LISTO", "ordenId", orden.getId(), "total", orden.getTotal())));
         registrarComandoRabbit(orden, properties.rabbitmq().queueQuote(),
-                conContacto(orden, Map.of("tipo", "ORDEN_TRABAJO_FINAL", "ordenId", orden.getId(), "total", orden.getTotal())));
+                conDocumento(orden, Map.of("tipo", "ORDEN_TRABAJO_FINAL", "ordenId", orden.getId())));
 
         return OrdenServicioResponse.from(orden);
     }
@@ -422,6 +422,48 @@ public class OrdenServicioServiceImpl implements OrdenServicioService {
         }
         datos.putIfAbsent("cliente", orden.getClienteNombre());
         return datos;
+    }
+
+    /**
+     * Comando de documento PDF (q.cmd.quote): ademas del contacto lleva el detalle
+     * linea por linea (servicios y repuestos con precio unitario y subtotal), los
+     * datos del vehiculo y el total, para que notify arme el presupuesto completo.
+     */
+    private static Map<String, Object> conDocumento(OrdenServicio orden, Map<String, Object> base) {
+        Map<String, Object> datos = conContacto(orden, base);
+        datos.put("patente", orden.getVehiculoPatente());
+        String vehiculo = java.util.stream.Stream.of(orden.getVehiculoMarca(), orden.getVehiculoModelo(),
+                        orden.getVehiculoAnio() == null ? null : orden.getVehiculoAnio().toString())
+                .filter(v -> v != null && !v.isBlank())
+                .collect(java.util.stream.Collectors.joining(" "));
+        if (!vehiculo.isBlank()) {
+            datos.put("vehiculo", vehiculo);
+        }
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        if (orden.getServiciosAplicados() != null) {
+            for (var s : orden.getServiciosAplicados()) {
+                items.add(itemDocumento("Servicio", s.getNombre(), s.getCantidad(), s.getPrecioUnitario(), s.getSubtotal()));
+            }
+        }
+        if (orden.getRepuestosUtilizados() != null) {
+            for (var r : orden.getRepuestosUtilizados()) {
+                items.add(itemDocumento("Repuesto", r.getNombre(), r.getCantidad(), r.getPrecioUnitario(), r.getSubtotal()));
+            }
+        }
+        datos.put("items", items);
+        datos.put("total", orden.getTotal() == null ? java.math.BigDecimal.ZERO : orden.getTotal());
+        return datos;
+    }
+
+    private static Map<String, Object> itemDocumento(String tipo, String nombre, Integer cantidad,
+                                                     java.math.BigDecimal precioUnitario, java.math.BigDecimal subtotal) {
+        Map<String, Object> item = new java.util.LinkedHashMap<>();
+        item.put("tipo", tipo);
+        item.put("nombre", nombre == null ? "-" : nombre);
+        item.put("cantidad", cantidad == null ? 1 : cantidad);
+        item.put("precioUnitario", precioUnitario);
+        item.put("subtotal", subtotal);
+        return item;
     }
 
     private record Actor(String id, String nombre, String rol) {}
