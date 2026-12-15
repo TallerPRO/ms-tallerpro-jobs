@@ -42,7 +42,7 @@ class EventosKafkaOrdenTest {
 
         JobsProperties properties = new JobsProperties(
                 new JobsProperties.Kafka("jobs.events", 3, 1, 604_800_000L, "audit.timeline"),
-                new JobsProperties.Rabbitmq("cmd.direct", "cmd.dead.dlx", "q.email", "q.bay", "q.quote"),
+                new JobsProperties.Rabbitmq("cmd.direct", "cmd.dead.dlx", "q.email", "q.bay", "q.quote", "cmd.topic"),
                 null, null, null);
         OrdenServicioServiceImpl service = new OrdenServicioServiceImpl(ordenRepository, outboxRepository,
                 mock(CatalogClient.class), mock(EstadoOrdenValidator.class), properties, JsonMapper.builder().build());

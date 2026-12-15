@@ -20,7 +20,9 @@ public record JobsProperties(
                         @DefaultValue("604800000") long retentionMs,
                         @DefaultValue("audit.timeline") String topicAuditTimeline) {}
 
-    public record Rabbitmq(String exchangeCmd, String exchangeDlx, String queueEmail, String queueBay, String queueQuote) {}
+    /** exchangeTopic: exchange topic con bindings por patron "cmd.{canal}.#" (RabbitBindingsConfig). */
+    public record Rabbitmq(String exchangeCmd, String exchangeDlx, String queueEmail, String queueBay, String queueQuote,
+                           @DefaultValue("cmd.topic") String exchangeTopic) {}
 
     public record Catalog(String baseUrl, int connectTimeoutMs, int readTimeoutMs) {}
 

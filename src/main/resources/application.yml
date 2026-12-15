@@ -63,6 +63,13 @@ tallerpro:
     # Topicos de la arquitectura: eliminarlos exige ?force=true.
     protected-topics: jobs.events,jobs.events.report.DLT,jobs.events.audit.DLT,audit.timeline,audit.timeline.DLT
     timeout-ms: 10000
+  # Administrador de RabbitMQ -> /api/v1/admin/rabbit/** (solo rol Admin).
+  rabbit-admin:
+    # API HTTP de management (solo para listar). En produccion, la de ambos nodos del cluster.
+    management-urls: ${RABBITMQ_MANAGEMENT_URLS:http://localhost:15672}
+    # Recursos de la arquitectura: eliminarlos exige ?force=true.
+    protected: cmd.direct,cmd.topic,cmd.dead.dlx,q.cmd.email,q.cmd.bay,q.cmd.quote,q.cmd.email.dlq,q.cmd.bay.dlq,q.cmd.quote.dlq
+    timeout-ms: 5000
   jobs:
     kafka:
       topic-jobs-events: jobs.events
@@ -75,6 +82,8 @@ tallerpro:
       topic-audit-timeline: audit.timeline
     rabbitmq:
       exchange-cmd: cmd.direct
+      # Exchange topic: bindings por patron cmd.email.#, cmd.bay.#, cmd.quote.# (RabbitBindingsConfig).
+      exchange-topic: cmd.topic
       exchange-dlx: cmd.dead.dlx
       queue-email: q.cmd.email
       queue-bay: q.cmd.bay

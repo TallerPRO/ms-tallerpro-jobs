@@ -43,7 +43,7 @@ class OutboxPublisherServiceTest {
         kafkaTemplate = mock(KafkaTemplate.class);
         JobsProperties properties = new JobsProperties(
                 new JobsProperties.Kafka("jobs.events", 3, 1, 604_800_000L, "audit.timeline"),
-                new JobsProperties.Rabbitmq("cmd.direct", "cmd.dead.dlx", "q.email", "q.bay", "q.quote"),
+                new JobsProperties.Rabbitmq("cmd.direct", "cmd.dead.dlx", "q.email", "q.bay", "q.quote", "cmd.topic"),
                 null,
                 new JobsProperties.Outbox(true, 2000, 50, 3, 5000, 12000),
                 null);

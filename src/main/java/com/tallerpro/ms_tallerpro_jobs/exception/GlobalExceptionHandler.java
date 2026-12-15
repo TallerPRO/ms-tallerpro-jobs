@@ -1,6 +1,7 @@
 package com.tallerpro.ms_tallerpro_jobs.exception;
 
 import com.tallerpro.ms_tallerpro_jobs.admin.kafka.KafkaAdminException;
+import com.tallerpro.ms_tallerpro_jobs.admin.rabbit.RabbitAdminException;
 import com.tallerpro.ms_tallerpro_jobs.dto.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,12 @@ public class GlobalExceptionHandler {
     /** Administrador de Kafka: el servicio ya tradujo el error de Kafka a un codigo HTTP. */
     @ExceptionHandler(KafkaAdminException.class)
     public ResponseEntity<ApiError> handleKafkaAdmin(KafkaAdminException ex, HttpServletRequest req) {
+        return build(ex.getStatus(), ex.getMessage(), req);
+    }
+
+    /** Administrador de RabbitMQ: el servicio ya tradujo el error de RabbitMQ a un codigo HTTP. */
+    @ExceptionHandler(RabbitAdminException.class)
+    public ResponseEntity<ApiError> handleRabbitAdmin(RabbitAdminException ex, HttpServletRequest req) {
         return build(ex.getStatus(), ex.getMessage(), req);
     }
 
